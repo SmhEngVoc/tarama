@@ -32,13 +32,13 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #ov[hidden]{display:none}
 h2{font-size:30px;font-weight:900;line-height:1.05;margin:0 0 10px}
 #ov p{margin:0 0 16px}
-#ins[hidden],#ios[hidden]{display:none}#ov #ios{margin:14px 0 0}
+#ins[hidden],#how[hidden]{display:none}#ins{flex:1 1 160px;background:#156082;color:#fff}#ov #how{margin:14px 0 0}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 #go{background:var(--coral);flex:1 1 160px;min-height:52px;font-size:18px}
 #foot{margin:0 auto;padding:8px 16px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center}
 </style>
 <main id="stage"><canvas id="c" role="img" aria-label="Oyun alanı"></canvas>
-<section id="ov" aria-live="polite"><h2 id="t">Cismi yakala</h2><p id="m">Ok tuşlarıyla ya da parmağını sürükleyerek üçgeni yönet; alana girince çizgi kendiliğinden başlar. Çizgi taranmış alana ya da kenara varınca iki alandan küçük olanı taranır. Cisim küçük alanda kaldıysa yakalanır. Boş alan %5’in altına inerse de kazanırsın. Çizgi bitmeden cisim ona çarparsa aynı levele yeniden başlarsın.</p><div class="btns"><button id="go">Başla</button><button id="re">1. levelden başla</button><button id="ins" hidden>Telefona yükle</button></div><p id="ios" hidden>Safari’de Paylaş düğmesine dokun, sonra “Ana Ekrana Ekle”yi seç.</p></section></main>
+<section id="ov" aria-live="polite"><h2 id="t">Cismi yakala</h2><p id="m">Ok tuşlarıyla ya da parmağını sürükleyerek üçgeni yönet; alana girince çizgi kendiliğinden başlar. Çizgi taranmış alana ya da kenara varınca iki alandan küçük olanı taranır. Cisim küçük alanda kaldıysa yakalanır. Boş alan %5’in altına inerse de kazanırsın. Çizgi bitmeden cisim ona çarparsa aynı levele yeniden başlarsın.</p><div class="btns"><button id="go">Başla</button><button id="re">1. levelden başla</button><button id="ins" aria-expanded="false" aria-controls="how">Uygulamayı yükle</button></div><p id="how" hidden></p></section></main>
 <div id="foot"><span>Yön: ok tuşları ya da parmakla sürükle. Geri dönersen çizgi silinir.</span></div>
 <script>
 {
@@ -155,12 +155,21 @@ window.oyun={get s(){return{state,lvl,F,S,balls,caught,P,line,area:area(F),S0}},
 requestAnimationFrame(loop);
 }
 {
-const ins=document.getElementById('ins'),ios=document.getElementById('ios');let ev=null;
-const app=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||navigator.standalone;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;ins.hidden=false});
-addEventListener('appinstalled',()=>{ins.hidden=true;ev=null});
-if(!app&&/iPhone|iPad|iPod/.test(navigator.userAgent))ins.hidden=false;
-ins.onclick=async()=>{if(!ev){ios.hidden=!ios.hidden;return}ev.prompt();await ev.userChoice;ev=null;ins.hidden=true};
+const ins=document.getElementById('ins'),how=document.getElementById('how'),ua=navigator.userAgent,tch=navigator.maxTouchPoints>1;let ev=null;
+const mq=q=>matchMedia('(display-mode:'+q+')').matches,app=mq('standalone')||mq('fullscreen')&&!document.fullscreenElement||navigator.standalone;
+const ipad=/iPad/.test(ua)||/Macintosh/.test(ua)&&tch,ios=ipad||/iPhone|iPod/.test(ua),and=/Android/.test(ua);
+const tab=ipad||and&&!/Mobile/.test(ua);
+ins.textContent=tab?'Tablete yükle':ios||and?'Telefona yükle':'Bilgisayara yükle';
+const yol=ios?'Paylaş düğmesine dokun, sonra “Ana Ekrana Ekle”yi seç. Göremezsen sayfayı Safari’de aç.'
+ :and?'Tarayıcının menüsünü (⋮) aç, “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç. Göremezsen sayfayı Chrome’da aç.'
+ :/Firefox/.test(ua)?'Bu sayfayı Chrome ya da Edge’de açıp “Bilgisayara yükle”ye bas.'
+ :/Macintosh/.test(ua)&&!/Chrome|Edg/.test(ua)?'Safari’de Dosya menüsünden “Dock’a Ekle”yi seç.'
+ :'Adres çubuğunun sağındaki yükle simgesine tıkla. Simge yoksa oyun zaten yüklü olabilir ya da sayfayı Chrome veya Edge’de açman gerekir.';
+how.textContent=yol;ins.hidden=!!app;
+const ac=v=>{how.hidden=!v;ins.setAttribute('aria-expanded',v)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;ac(false)});
+addEventListener('appinstalled',()=>{ins.hidden=true;ac(false);ev=null});
+ins.onclick=async()=>{if(!ev){ac(how.hidden);if(!how.hidden)how.scrollIntoView({block:'nearest'});return}const e=ev;ev=null;e.prompt();await e.userChoice};
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
